@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>PPL Tracker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500&display=swap');
+  :root{--bg:#0a0a0a;--surface:#141414;--surface2:#1c1c1c;--border:#2a2a2a;--steel:#2c5282;--steel-lt:#4a7db5;--green:#276749;--green-lt:#38a169;--red-lt:#e53e3e;--text:#f0f0f0;--text-mid:#aaaaaa;--text-soft:#555555;--mono:'DM Mono',monospace;--head:'Barlow Condensed',sans-serif;--body:'Barlow',sans-serif;}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;overflow-x:hidden;}
+  .nav{display:flex;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:100;}
+  .nav-tab{flex:1;padding:13px 4px 11px;font-family:var(--head);font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--text-soft);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;}
+  .nav-tab.active{color:var(--steel-lt);border-bottom-color:var(--steel-lt);}
+  .view{display:none;padding:14px 16px 100px;}
+  .view.active{display:block;}
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;}
+  .topbar-title{font-family:var(--head);font-size:22px;font-weight:800;letter-spacing:.04em;}
+  .topbar-title span{color:var(--steel-lt);}
+  .week-toggle{font-family:var(--mono);font-size:11px;background:var(--steel);color:white;padding:5px 12px;border-radius:4px;border:none;cursor:pointer;letter-spacing:.06em;}
+  .day-tabs{display:flex;overflow-x:auto;gap:5px;margin-bottom:14px;scrollbar-width:none;}
+  .day-tabs::-webkit-scrollbar{display:none;}
+  .day-tab{flex-shrink:0;font-family:var(--head);font-size:11px;font-weight:700;letter-spacing:.05em;padding:6px 10px;border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text-mid);cursor:pointer;transition:all .15s;text-align:center;}
+  .day-tab.active{background:var(--steel);color:white;border-color:var(--steel);}
+  .day-tab.done{border-color:var(--green);color:var(--green-lt);}
+  .day-tab.done.active{background:var(--green);border-color:var(--green);color:white;}
+  .day-tab.rest-tab{border-color:var(--steel);color:var(--steel-lt);}
+  .day-tab.push-tab{border-color:#744210;}
+  .day-tab.push-tab.active{background:#744210;border-color:#744210;}
+  .day-tab.pull-tab{border-color:var(--steel);}
+  .day-tab.legs-tab{border-color:var(--green);}
+  .day-tab.legs-tab.active{background:var(--green);border-color:var(--green);}
+  .session-hdr{border-left:3px solid var(--steel);padding:10px 12px;margin-bottom:12px;background:var(--surface);border-radius:0 6px 6px 0;}
+  .session-hdr h2{font-family:var(--head);font-size:18px;font-weight:800;letter-spacing:.04em;}
+  .session-hdr p{font-family:var(--mono);font-size:9px;color:var(--text-soft);margin-top:3px;letter-spacing:.06em;}
+  .session-rule{font-size:11px;color:var(--steel-lt);margin-top:6px;line-height:1.5;}
+  .pills{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}
+  .pill{background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px 8px;text-align:center;}
+  .pill-val{font-family:var(--head);font-size:20px;font-weight:800;}
+  .pill-key{font-family:var(--mono);font-size:8px;color:var(--text-soft);margin-top:2px;letter-spacing:.05em;}
+  .ex-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:10px;overflow:hidden;}
+  .ex-head{padding:10px 12px 8px;display:flex;justify-content:space-between;align-items:flex-start;}
+  .ex-name{font-family:var(--head);font-size:15px;font-weight:700;letter-spacing:.03em;flex:1;padding-right:8px;line-height:1.2;}
+  .ex-badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;}
+  .badge{font-family:var(--mono);font-size:9px;background:var(--surface2);color:var(--text-mid);padding:2px 6px;border-radius:3px;}
+  .pflag{font-family:var(--head);font-size:11px;font-weight:700;padding:2px 7px;border-radius:3px;}
+  .pflag-up{background:rgba(39,103,73,.3);color:var(--green-lt);}
+  .pflag-down{background:rgba(155,35,53,.3);color:var(--red-lt);}
+  .pflag-same{background:var(--surface2);color:var(--text-soft);}
+  .ex-volbar{padding:0 12px 8px;}
+  .vbt{height:6px;background:var(--border);border-radius:3px;position:relative;overflow:hidden;}
+  .vbp{height:100%;background:var(--steel);opacity:.4;border-radius:3px;position:absolute;left:0;}
+  .vbc{height:100%;background:var(--green-lt);border-radius:3px;position:absolute;left:0;transition:width .4s;}
+  .vbl{display:flex;justify-content:space-between;margin-top:3px;}
+  .vbl span{font-family:var(--mono);font-size:8px;}
+  .ex-cue{font-size:10px;color:var(--text-soft);padding:0 12px 8px;font-style:italic;line-height:1.4;border-bottom:1px solid var(--border);}
+  .sets-area{padding:8px 12px 10px;}
+  .sets-hdr{display:grid;grid-template-columns:26px 1fr 1fr 34px;gap:5px;margin-bottom:5px;font-family:var(--mono);font-size:9px;color:var(--text-soft);letter-spacing:.06em;text-transform:uppercase;}
+  .set-row{display:grid;grid-template-columns:26px 1fr 1fr 34px;gap:5px;margin-bottom:5px;align-items:center;}
+  .set-num{font-family:var(--mono);font-size:11px;color:var(--text-soft);text-align:center;line-height:34px;}
+  .set-input{background:var(--surface2);border:1px solid var(--border);border-radius:4px;color:var(--text);font-family:var(--mono);font-size:14px;height:34px;text-align:center;width:100%;-webkit-appearance:none;transition:border-color .15s;}
+  .set-input:focus{outline:none;border-color:var(--steel-lt);}
+  .set-input.filled{border-color:var(--green);color:var(--green-lt);}
+  .prev-hint{font-family:var(--mono);font-size:8px;color:var(--steel-lt);text-align:center;margin-top:1px;}
+  .set-done-btn{width:34px;height:34px;border-radius:4px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;transition:all .15s;}
+  .set-done-btn.checked{background:var(--green);border-color:var(--green);}
+  .complete-btn{width:100%;padding:14px;background:var(--steel);color:white;border:none;border-radius:8px;cursor:pointer;font-family:var(--head);font-size:17px;font-weight:800;letter-spacing:.06em;margin-top:14px;}
+  .complete-btn.done-state{background:var(--green);}
+  .rest-day{text-align:center;padding:60px 24px;}
+  .rest-icon{font-size:44px;margin-bottom:10px;}
+  .rest-title{font-family:var(--head);font-size:26px;font-weight:800;color:var(--steel-lt);letter-spacing:.06em;}
+  .rest-sub{color:var(--text-mid);margin-top:8px;font-size:13px;line-height:1.7;}
+  .prog-title{font-family:var(--head);font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--steel-lt);text-transform:uppercase;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+  .chart-wrap{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:14px 10px 10px;margin-bottom:20px;}
+  .chart-bars{display:flex;align-items:flex-end;gap:4px;height:100px;margin-bottom:6px;}
+  .chart-col{flex:1;display:flex;flex-direction:column;align-items:center;}
+  .bar-pair{display:flex;gap:2px;align-items:flex-end;width:100%;justify-content:center;margin-bottom:4px;}
+  .bar{border-radius:3px 3px 0 0;min-height:2px;}
+  .chart-lbl{font-family:var(--mono);font-size:8px;color:var(--text-soft);text-align:center;}
+  .chart-legend{display:flex;gap:16px;justify-content:center;margin-top:8px;}
+  .legend-item{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--text-soft);}
+  .legend-dot{width:10px;height:10px;border-radius:2px;}
+  .comp-table{width:100%;border-collapse:collapse;}
+  .comp-table th{font-family:var(--mono);font-size:8px;color:var(--text-soft);letter-spacing:.07em;padding:6px 8px;background:var(--surface2);text-transform:uppercase;}
+  .comp-table th:not(:first-child){text-align:right;}
+  .comp-table td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:11px;}
+  .comp-table td:not(:first-child){text-align:right;font-family:var(--mono);}
+  .comp-table tr:last-child td{border-bottom:none;}
+  .day-hdr td{background:var(--surface);font-family:var(--head);font-size:12px;font-weight:700;letter-spacing:.05em;padding:8px;color:var(--text);}
+  .ex-lbl{font-family:var(--body);font-size:11px;color:var(--text-mid);}
+  .c-prev{color:var(--steel-lt);}.c-curr{color:var(--green-lt);font-weight:500;}.c-pos{color:var(--green-lt);}.c-neg{color:var(--red-lt);}.c-zero{color:var(--text-soft);}
+  .timer-bar{position:fixed;bottom:0;left:0;right:0;z-index:200;background:var(--surface);border-top:2px solid var(--steel);padding:10px 16px 18px;display:none;align-items:center;gap:12px;}
+  .timer-bar.visible{display:flex;}
+  .timer-num{font-family:var(--head);font-size:34px;font-weight:800;color:var(--steel-lt);min-width:65px;}
+  .timer-num.warn{color:var(--red-lt);}
+  .timer-lbl{font-family:var(--mono);font-size:10px;color:var(--text-soft);}
+  .timer-prog{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+  .timer-fill{height:100%;background:var(--steel);transition:width 1s linear;}
+  .timer-skip{font-family:var(--mono);font-size:10px;color:var(--text-soft);background:none;border:1px solid var(--border);padding:5px 10px;border-radius:4px;cursor:pointer;}
+  input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+</style>
+</head>
+<body>
+<div class="nav">
+  <button class="nav-tab active" onclick="switchNav('log',this)">📋  LOG</button>
+  <button class="nav-tab" onclick="switchNav('progress',this)">📈  PROGRESS</button>
+</div>
+<div id="view-log" class="view active"></div>
+<div id="view-progress" class="view"></div>
+<div class="timer-bar" id="timerBar">
+  <div><div class="timer-lbl">REST</div><div class="timer-num" id="timerNum">3:00</div></div>
+  <div class="timer-prog"><div class="timer-fill" id="timerFill" style="width:100%"></div></div>
+  <button class="timer-skip" onclick="skipTimer()">SKIP ✕</button>
+</div>
+<script>
+// P[i].pair = index of the same session type in the other half of the week
+const P=[
+  {id:0,label:"MON",name:"LEGS A",type:"legs",focus:"Quads · Hamstrings · Calves · Abs · Brachialis",
+   rule:"Lightest CNS session — right for a Monday with classes. Set the benchmark.",pair:4,
+   ex:[
+    {name:"Leg Press",sets:4,reps:"10-12",rest:180,cue:"Feet shoulder-width. Lower to 90°. Stop before lockout. Strong legs — load aggressively."},
+    {name:"Leg Curl",sets:4,reps:"10-12",rest:180,cue:"Full ROM. Pause 1 sec at peak. 3-sec lowering."},
+    {name:"Leg Extension",sets:3,reps:"12-15",rest:120,cue:"3-sec eccentric. Quad isolation finisher."},
+    {name:"Standing Calf Raise",sets:4,reps:"15-20",rest:120,cue:"Full stretch at bottom — pause 1 sec. Non-negotiable."},
+    {name:"Cable Crunch (kneeling)",sets:3,reps:"15-20",rest:120,cue:"Rope at forehead. Crunch abs down — not arms. Hold 1 sec. Go heavy."},
+    {name:"DB Hammer Curl",sets:3,reps:"12-15",rest:120,cue:"Upper body fresh on leg day. Neutral grip. Full extension. Brachialis = arm thickness."},
+  ]},
+  {id:1,label:"TUE",name:"PULL A",type:"pull",focus:"Lats · Mid-Back · Biceps",
+   rule:"Biceps FIRST while completely fresh. Set the benchmark for Saturday.",pair:5,
+   ex:[
+    {name:"DB Bicep Curl",sets:3,reps:"10-12",rest:120,cue:"FIRST — completely fresh. Supinate at top. Full extension. Real numbers."},
+    {name:"Lat Pulldown",sets:4,reps:"8-10",rest:180,cue:"Drive elbows DOWN. Feel lats not biceps. Full stretch at top."},
+    {name:"Seated Cable Row",sets:4,reps:"10-12",rest:180,cue:"Full extension at start. Drive elbows to stomach. Switch to chest-supported if shoulder flares."},
+    {name:"Cable Pullover",sets:3,reps:"12-15",rest:120,cue:"Arms straight. Hinge only at shoulder. Pure lat stretch and contraction."},
+    {name:"DB Hammer Curl",sets:3,reps:"12-15",rest:120,cue:"Brachialis finisher. Neutral grip. Full extension at bottom."},
+  ]},
+  {id:2,label:"WED",name:"REST",type:"rest",focus:"Active Recovery",rule:"",ex:[],rest:true},
+  {id:3,label:"THU",name:"PUSH A",type:"push",focus:"Chest · Shoulders · Triceps",
+   rule:"Classes done by 13:00 — train fresh in the afternoon. Set the benchmark for Sunday.",pair:6,
+   ex:[
+    {name:"Incline DB Press 30°",sets:4,reps:"8-10",rest:180,cue:"30° only. Elbows 75° from torso. 3-sec lowering. Shoulder-safe."},
+    {name:"Flat DB Press",sets:3,reps:"10-12",rest:180,cue:"If shoulder allows. Deep chest stretch at bottom. Skip for 3rd incline if any pain."},
+    {name:"Cable Fly (mid-chest)",sets:3,reps:"12-15",rest:120,cue:"Fixed elbow bend. Move only at shoulder. 1-sec squeeze at peak."},
+    {name:"DB Lateral Raise",sets:3,reps:"15-20",rest:120,cue:"15-20 lb only. Lead with elbow. 3-sec controlled lowering. Lateral delt = shoulder width."},
+    {name:"Cable Tricep Pushdown",sets:4,reps:"12-15",rest:120,cue:"Elbows pinned. Flare rope at lockout. Full extension every rep."},
+  ]},
+  {id:4,label:"FRI",name:"LEGS B",type:"legs",focus:"Quads · Hamstrings · Calves · Abs · Brachialis",
+   rule:"Completely free day. Beat Monday on every exercise. KB swings after this session.",pair:0,
+   ex:[
+    {name:"Leg Press",sets:4,reps:"10-12",rest:180,cue:"Beat Monday. Add weight aggressively — your legs are strong."},
+    {name:"Leg Curl",sets:4,reps:"10-12",rest:180,cue:"Beat Monday. Full ROM, 3-sec lowering."},
+    {name:"Leg Extension",sets:3,reps:"12-15",rest:120,cue:"Beat Monday. 3-sec eccentric."},
+    {name:"Standing Calf Raise",sets:4,reps:"15-20",rest:120,cue:"Beat Monday. Full stretch every rep."},
+    {name:"Cable Crunch (kneeling)",sets:3,reps:"15-20",rest:120,cue:"Beat Monday. Hold 1 sec at bottom."},
+    {name:"DB Hammer Curl",sets:3,reps:"12-15",rest:120,cue:"Beat Monday. Neutral grip. Close out legs strong."},
+  ]},
+  {id:5,label:"SAT",name:"PULL B",type:"pull",focus:"Lats · Mid-Back · Biceps",
+   rule:"Completely free. Beat Tuesday on every exercise.",pair:1,
+   ex:[
+    {name:"DB Bicep Curl",sets:3,reps:"10-12",rest:120,cue:"Beat Tuesday. Fresh biceps. Supinate at top."},
+    {name:"Lat Pulldown",sets:4,reps:"8-10",rest:180,cue:"Beat Tuesday. Drive elbows down. Chase 130+ lb."},
+    {name:"Seated Cable Row",sets:4,reps:"10-12",rest:180,cue:"Beat Tuesday. Full extension, full contraction."},
+    {name:"Cable Pullover",sets:3,reps:"12-15",rest:120,cue:"Beat Tuesday. Arms straight, pure lat focus."},
+    {name:"DB Hammer Curl",sets:3,reps:"12-15",rest:120,cue:"Beat Tuesday. Neutral grip, controlled."},
+  ]},
+  {id:6,label:"SUN",name:"PUSH B",type:"push",focus:"Chest · Shoulders · Triceps",
+   rule:"Completely free. Beat Thursday on every exercise.",pair:3,
+   ex:[
+    {name:"Incline DB Press 30°",sets:4,reps:"8-10",rest:180,cue:"Beat Thursday. 30° only."},
+    {name:"Flat DB Press",sets:3,reps:"10-12",rest:180,cue:"Beat Thursday if shoulder allows."},
+    {name:"Cable Fly (mid-chest)",sets:3,reps:"12-15",rest:120,cue:"Beat Thursday. Squeeze 1 sec at peak."},
+    {name:"DB Lateral Raise",sets:3,reps:"15-20",rest:120,cue:"Beat Thursday. Volume not load."},
+    {name:"Cable Tricep Pushdown",sets:4,reps:"12-15",rest:120,cue:"Beat Thursday. Elbows pinned."},
+  ]},
+];
+
+const TYPE_COLORS={push:'#744210',pull:'#2c5282',legs:'#276749',rest:'#2c5282'};
+
+let st=JSON.parse(localStorage.getItem('recomp_ppl')||'null')||{day:0,week:1,logs:{},done:[]};
+const sv=()=>localStorage.setItem('recomp_ppl',JSON.stringify(st));
+const lk=(w,d,ei,s)=>`w${w}d${d}e${ei}s${s}`;
+const gl=(w,d,ei,s)=>st.logs[lk(w,d,ei,s)]||{};
+const sl=(w,d,ei,s,data)=>{st.logs[lk(w,d,ei,s)]=data;sv();};
+
+function exVol(w,d,ei,ns){let v=0;for(let s=0;s<ns;s++){const l=gl(w,d,ei,s);v+=(parseFloat(l.lb)||0)*(parseFloat(l.reps)||0);}return Math.round(v);}
+function sessVol(w,d){const day=P[d];if(!day||day.rest)return 0;return day.ex.reduce((sum,e,ei)=>sum+exVol(w,d,ei,e.sets),0);}
+
+function getFlag(d,ei,ns){
+  const pairDay=P[d].pair;
+  if(pairDay===undefined)return'none';
+  // B sessions compare to A session same week
+  // A sessions compare to A session prev week
+  const isBSession=[4,5,6].includes(d);
+  const refWeek=isBSession?st.week:st.week-1;
+  const refDay=isBSession?pairDay:d;
+  if(!isBSession&&st.week===1)return'none';
+  const c=exVol(st.week,d,ei,ns),p=exVol(refWeek,refDay,ei,ns);
+  if(!p||!c)return'none';
+  return c>p?'up':c<p?'down':'same';
+}
+
+function getPrevLog(d,ei,s){
+  const pairDay=P[d].pair;
+  const isBSession=[4,5,6].includes(d);
+  const refWeek=isBSession?st.week:st.week-1;
+  const refDay=isBSession?pairDay:d;
+  if(!isBSession&&st.week===1)return null;
+  const l=gl(refWeek,refDay,ei,s);
+  return(l.lb||l.reps)?l:null;
+}
+
+function getPrevLabel(d){
+  const isBSession=[4,5,6].includes(d);
+  if(isBSession)return P[P[d].pair].name;
+  return`Wk${st.week-1}`;
+}
+
+let tInt=null,tTotal=0,tLeft=0;
+function startTimer(sec){clearInterval(tInt);tTotal=sec;tLeft=sec;drawTimer();document.getElementById('timerBar').classList.add('visible');tInt=setInterval(()=>{tLeft--;drawTimer();if(tLeft<=0)skipTimer();},1000);}
+function drawTimer(){const m=Math.floor(tLeft/60),s=tLeft%60;const el=document.getElementById('timerNum');el.textContent=`${m}:${s.toString().padStart(2,'0')}`;el.className='timer-num'+(tLeft<=10?' warn':'');document.getElementById('timerFill').style.width=(tLeft/tTotal*100)+'%';}
+function skipTimer(){clearInterval(tInt);document.getElementById('timerBar').classList.remove('visible');}
+
+function switchNav(view,btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  btn.classList.add('active');
+  if(view==='progress')renderProgress();
+}
+
+function renderLog(){
+  const el=document.getElementById('view-log');
+  const day=P[st.day],w=st.week;
+  const sk=`w${w}d${st.day}`;
+  const isDone=st.done.includes(sk);
+  const typeColor=TYPE_COLORS[day.type]||'var(--steel)';
+
+  const tabs=P.map((d,i)=>{
+    const k=`w${w}d${i}`;
+    let cls='day-tab';
+    if(st.day===i)cls+=' active';
+    if(st.done.includes(k))cls+=' done';
+    if(d.rest)cls+=' rest-tab';
+    return`<button class="${cls}" onclick="selDay(${i})">${d.label}<br><span style="font-size:8px;opacity:.7">${d.name.split(' ')[0]}</span></button>`;
+  }).join('');
+
+  let html=`<div class="topbar"><div class="topbar-title">PPL<span>.</span></div><button class="week-toggle" onclick="togWeek()">WEEK ${w} ⇄</button></div><div class="day-tabs">${tabs}</div>`;
+
+  if(day.rest){
+    html+=`<div class="rest-day"><div class="rest-icon">💤</div><div class="rest-title">REST — WEDNESDAY</div><div class="rest-sub">Busiest class day. Do not train.<br>Walk if you can. Eat your protein.<br>Tomorrow is Push — come in fresh.</div></div>`;
+    el.innerHTML=html;return;
+  }
+
+  const sv_curr=sessVol(w,st.day);
+  const isBSession=[4,5,6].includes(st.day);
+  const refDay=isBSession?P[st.day].pair:st.day;
+  const refWeek=isBSession?w:w-1;
+  const sv_ref=(isBSession||w>1)?sessVol(refWeek,refDay):0;
+  const refLabel=getPrevLabel(st.day);
+  const diff=sv_ref>0?sv_curr-sv_ref:null;
+  const diffStr=diff===null?'—':diff>=0?`+${diff.toLocaleString()}`:diff.toLocaleString();
+  const diffColor=diff===null?'var(--text-soft)':diff>0?'var(--green-lt)':diff<0?'var(--red-lt)':'var(--text-mid)';
+  const totalSets=day.ex.reduce((a,e)=>a+e.sets,0);
+  let doneSets=0;day.ex.forEach((e,ei)=>{for(let s=0;s<e.sets;s++)if(gl(w,st.day,ei,s).done)doneSets++;});
+
+  html+=`<div class="pills"><div class="pill"><div class="pill-val">${doneSets}/${totalSets}</div><div class="pill-key">SETS DONE</div></div><div class="pill"><div class="pill-val" style="font-size:${sv_curr>9999?14:17}px">${sv_curr>0?sv_curr.toLocaleString():'—'}</div><div class="pill-key">VOL (LB)</div></div><div class="pill"><div class="pill-val" style="font-size:15px;color:${diffColor}">${diffStr}</div><div class="pill-key">VS ${refLabel.toUpperCase()}</div></div></div>`;
+  html+=`<div class="session-hdr" style="border-left-color:${typeColor}"><h2>${day.name}</h2><p>${day.focus}</p>${day.rule?`<div class="session-rule" style="color:${typeColor}">→ ${day.rule}</div>`:''}</div>`;
+
+  day.ex.forEach((ex,ei)=>{
+    const f=getFlag(st.day,ei,ex.sets);
+    const cv=exVol(w,st.day,ei,ex.sets);
+    const pv=sv_ref>0?exVol(refWeek,refDay,ei,ex.sets):0;
+    const maxV=Math.max(cv,pv,1);
+    const cpct=Math.round(cv/maxV*100),ppct=Math.round(pv/maxV*100);
+    const fmap={up:`<div class="pflag pflag-up">▲ PR</div>`,down:`<div class="pflag pflag-down">▼ BEHIND</div>`,same:`<div class="pflag pflag-same">= SAME</div>`,none:''};
+    let sets=`<div class="sets-area"><div class="sets-hdr"><div>#</div><div>LB</div><div>REPS</div><div></div></div>`;
+    for(let s=0;s<ex.sets;s++){
+      const log=gl(w,st.day,ei,s);
+      const prev=getPrevLog(st.day,ei,s);
+      const filled=(log.lb||log.reps)?' filled':'';
+      const checked=log.done?' checked':'';
+      sets+=`<div class="set-row"><div class="set-num">${s+1}</div><div><input type="number" class="set-input${filled}" placeholder="lb" value="${log.lb||''}" oninput="this.classList.toggle('filled',!!this.value);upd(${w},${st.day},${ei},${s},'lb',this.value)">${prev&&prev.lb?`<div class="prev-hint">${prev.lb}lb</div>`:''}</div><div><input type="number" class="set-input${filled}" placeholder="reps" value="${log.reps||''}" oninput="this.classList.toggle('filled',!!this.value);upd(${w},${st.day},${ei},${s},'reps',this.value)">${prev&&prev.reps?`<div class="prev-hint">${prev.reps}r</div>`:''}</div><div><button class="set-done-btn${checked}" onclick="tickSet(${w},${st.day},${ei},${s},${ex.rest})">${log.done?'✓':''}</button></div></div>`;
+    }
+    sets+=`</div>`;
+    html+=`<div class="ex-card"><div class="ex-head"><div class="ex-name">${ex.name}</div><div class="ex-badges"><div class="badge">${ex.sets}×${ex.reps} · ${ex.rest>=180?'3min':'2min'}</div>${fmap[f]}</div></div>${cv>0||pv>0?`<div class="ex-volbar"><div class="vbt">${pv>0?`<div class="vbp" style="width:${ppct}%"></div>`:''}<div class="vbc" style="width:${cpct}%"></div></div><div class="vbl"><span style="color:var(--green-lt)">${cv>0?cv.toLocaleString()+' lb':''}</span>${pv>0?`<span style="color:var(--steel-lt)">${refLabel}: ${pv.toLocaleString()}</span>`:''}</div></div>`:''}<div class="ex-cue">${ex.cue}</div>${sets}</div>`;
+  });
+
+  html+=`<button class="complete-btn${isDone?' done-state':''}" onclick="togDone('${sk}')">${isDone?'✓ SESSION COMPLETE':'MARK SESSION COMPLETE'}</button>`;
+  el.innerHTML=html;
+}
+
+function renderProgress(){
+  const el=document.getElementById('view-progress');
+  const training=P.filter(d=>!d.rest);
+  const wColors=['#2c5282','#38a169','#d69e2e','#9b2c2c','#553c9a','#2c7a7b'];
+  const allW=Array.from({length:st.week},(_,i)=>i+1);
+  const maxV=Math.max(...training.flatMap(d=>allW.map(w=>sessVol(w,d.id))),1);
+
+  const bars=training.map(d=>{
+    const bp=allW.map((w,wi)=>{const v=sessVol(w,d.id);const h=Math.round(v/maxV*90);const barColor=TYPE_COLORS[d.type]||'#666';return`<div class="bar" style="height:${Math.max(h,2)}px;background:${wi===0?barColor:wColors[wi]};opacity:${v>0?1:0.2};width:${Math.max(Math.floor(26/allW.length),6)}px"></div>`;}).join('');
+    return`<div class="chart-col"><div class="bar-pair">${bp}</div><div class="chart-lbl">${d.label}</div></div>`;
+  }).join('');
+
+  let rows='';
+  training.forEach(day=>{
+    const isBSession=[4,5,6].includes(day.id);
+    const refDay=isBSession?P[day.id].pair:day.id;
+    rows+=`<tr class="day-hdr"><td colspan="4">${day.label} — ${day.name}</td></tr>`;
+    day.ex.forEach((ex,ei)=>{
+      const v1=exVol(1,day.id,ei,ex.sets),v2=exVol(2,day.id,ei,ex.sets);
+      const diff=v1>0&&v2>0?v2-v1:null;
+      const ds=diff===null?'—':diff>=0?`+${diff.toLocaleString()}`:diff.toLocaleString();
+      const dc=diff===null?'c-zero':diff>0?'c-pos':diff<0?'c-neg':'c-zero';
+      rows+=`<tr><td><div class="ex-lbl">${ex.name}</div></td><td class="c-prev">${v1>0?v1.toLocaleString():'—'}</td><td class="c-curr">${v2>0?v2.toLocaleString():'—'}</td><td class="${dc}">${ds}</td></tr>`;
+    });
+  });
+
+  el.innerHTML=`<div style="margin-bottom:16px"><div style="font-family:var(--head);font-size:22px;font-weight:800;letter-spacing:.04em">PROGRESS <span style="color:var(--steel-lt)">DASHBOARD</span></div><div style="font-family:var(--mono);font-size:9px;color:var(--text-soft);margin-top:3px">VOLUME = SETS × REPS × LB · PUSH=AMBER · PULL=BLUE · LEGS=GREEN</div></div><div class="prog-title">Session Volume by Week</div><div class="chart-wrap"><div class="chart-bars">${bars}</div><div class="chart-legend">${allW.map((w,i)=>`<div class="legend-item"><div class="legend-dot" style="background:${wColors[i]}"></div>Week ${w}</div>`).join('')}</div></div><div class="prog-title">Exercise Breakdown — Wk 1 vs Wk 2</div><div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:20px"><table class="comp-table"><thead><tr><th>Exercise</th><th>Wk 1</th><th>Wk 2</th><th>Diff</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function upd(w,d,ei,s,f,v){const l=gl(w,d,ei,s);l[f]=v;sl(w,d,ei,s,l);}
+function tickSet(w,d,ei,s,rest){const l=gl(w,d,ei,s);l.done=!l.done;sl(w,d,ei,s,l);if(l.done)startTimer(rest);renderLog();}
+function togDone(k){if(st.done.includes(k))st.done=st.done.filter(x=>x!==k);else st.done.push(k);sv();renderLog();}
+function selDay(i){st.day=i;sv();renderLog();}
+function togWeek(){st.week=st.week>=52?1:st.week+1;sv();renderLog();}
+renderLog();
+</script>
+</body>
+</html>
